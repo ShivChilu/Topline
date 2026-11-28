@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { cookies } from "next/headers";
-import { sendCustomBroadcastEmail, getAppBaseUrl } from "@/lib/email";
+import { sendCustomBroadcastEmail, sendWhatsAppGroupInvitationEmail, getAppBaseUrl } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -53,9 +53,11 @@ function interpolateTags(template: string, student: any, event?: any): string {
     completenessScore: student.completenessScore ? `${student.completenessScore}%` : "65%",
     profileLink: `${getAppBaseUrl()}/profile`,
     portalLink: `${getAppBaseUrl()}/events`,
-    whatsappLink: "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
+    whatsappLink: event?.whatsappGroupLink || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
     mainWhatsAppLink: "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
     whatsappGroupLink: event?.whatsappGroupLink || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
+    shareLink: `https://api.whatsapp.com/send?text=${encodeURIComponent("Hey! Join the official Topline ODC WhatsApp group for upcoming event opportunities and catering duties: " + (event?.whatsappGroupLink || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh"))}`,
+    shareInvitationLink: `https://api.whatsapp.com/send?text=${encodeURIComponent("Hey! Join the official Topline ODC WhatsApp group for upcoming event opportunities and catering duties: " + (event?.whatsappGroupLink || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh"))}`,
     // Dynamic Event Tags
     eventName: event?.name || "Topline Event",
     eventDate: eventDateFormatted,
@@ -141,6 +143,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "No valid students found." }, { status: 404 });
     }
 
+    const isWhatsAppInvite = Boolean(
+      body.isWhatsAppInvitation ||
+      body.templateName === "WhatsApp Group Invitation" ||
+      body.actionType === "WHATSAPP_INVITATION" ||
+      (subject && subject.toLowerCase().includes("whatsapp group"))
+    );
+
     let sentCount = 0;
     let failedCount = 0;
     const errors: string[] = [];
@@ -156,16 +165,28 @@ export async function POST(request: Request) {
       const personalizedSubject = interpolateTags(subject, student, targetEvent);
       const personalizedMessage = interpolateTags(message, student, targetEvent);
 
-      const result = await sendCustomBroadcastEmail({
-        to: student.email,
-        studentName: student.name,
-        subject: personalizedSubject,
-        messageBody: personalizedMessage,
-        includeBranding,
-        userId: student.id,
-        eventId: targetEvent?.id || undefined,
-        templateName: body.templateName || (targetEvent ? `Event Invitation: ${targetEvent.name}` : "Custom Student Message"),
-      });
+      let result;
+      if (isWhatsAppInvite) {
+        result = await sendWhatsAppGroupInvitationEmail({
+          to: student.email,
+          studentName: student.name,
+          userId: student.id,
+          customSubject: personalizedSubject,
+          customMessage: personalizedMessage,
+          whatsappGroupLink: body.whatsappGroupLink || targetEvent?.whatsappGroupLink || undefined,
+        });
+      } else {
+        result = await sendCustomBroadcastEmail({
+          to: student.email,
+          studentName: student.name,
+          subject: personalizedSubject,
+          messageBody: personalizedMessage,
+          includeBranding,
+          userId: student.id,
+          eventId: targetEvent?.id || undefined,
+          templateName: body.templateName || (targetEvent ? `Event Invitation: ${targetEvent.name}` : "Custom Student Message"),
+        });
+      }
 
       if (result.success) {
         sentCount++;
@@ -191,17 +212,29 @@ export async function POST(request: Request) {
           upiId: "admin@upi",
           email: "chiluverushivaprasad01@gmail.com",
         };
-        const sampleSubject = interpolateTags(subject, sampleStudent);
-        const sampleBody = interpolateTags(message, sampleStudent);
+        const sampleSubject = interpolateTags(subject, sampleStudent, targetEvent);
+        const sampleBody = interpolateTags(message, sampleStudent, targetEvent);
 
-        const testRes = await sendCustomBroadcastEmail({
-          to: "chiluverushivaprasad01@gmail.com",
-          studentName: "Shiva Prasad [Admin Test Copy]",
-          subject: `[TEST COPY] ${sampleSubject}`,
-          messageBody: sampleBody,
-          includeBranding,
-          templateName: `${body.templateName || "Custom Message"} (Test to chiluverushivaprasad01@gmail.com)`,
-        });
+        let testRes;
+        if (isWhatsAppInvite) {
+          testRes = await sendWhatsAppGroupInvitationEmail({
+            to: "chiluverushivaprasad01@gmail.com",
+            studentName: "Shiva Prasad [Admin Test Copy]",
+            userId: sampleStudent.id,
+            customSubject: `[TEST COPY] ${sampleSubject}`,
+            customMessage: sampleBody,
+            whatsappGroupLink: body.whatsappGroupLink || targetEvent?.whatsappGroupLink || undefined,
+          });
+        } else {
+          testRes = await sendCustomBroadcastEmail({
+            to: "chiluverushivaprasad01@gmail.com",
+            studentName: "Shiva Prasad [Admin Test Copy]",
+            subject: `[TEST COPY] ${sampleSubject}`,
+            messageBody: sampleBody,
+            includeBranding,
+            templateName: `${body.templateName || "Custom Message"} (Test to chiluverushivaprasad01@gmail.com)`,
+          });
+        }
         testEmailSent = Boolean(testRes.success);
       } catch (testErr) {
         console.error("Test email dispatch error:", testErr);
@@ -212,13 +245,14 @@ export async function POST(request: Request) {
     await prisma.auditLog.create({
       data: {
         adminId: admin.id,
-        action: "CUSTOM_STUDENT_EMAIL_BROADCAST",
+        action: isWhatsAppInvite ? "WHATSAPP_INVITATION_EMAIL_BROADCAST" : "CUSTOM_STUDENT_EMAIL_BROADCAST",
         target: `Recipients: ${sentCount}`,
         metadata: {
           recipientCount: students.length,
           sentCount,
           failedCount,
           subject,
+          isWhatsAppInvite,
           testEmailSent,
           errors: errors.slice(0, 10),
         },

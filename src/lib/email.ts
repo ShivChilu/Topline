@@ -1178,6 +1178,188 @@ export async function sendCustomBroadcastEmail({
 }
 
 /**
+ * WhatsApp Group & Community Invitation Email for registered students
+ * Includes 2 clear, prominent action buttons:
+ * 1. "Join WhatsApp Group" -> Opens the group invite (tracked as JOIN_WHATSAPP)
+ * 2. "Share Invitation" -> Opens WhatsApp share intent to invite friends (tracked as SHARE_WHATSAPP_INVITATION)
+ */
+export async function sendWhatsAppGroupInvitationEmail({
+  to,
+  studentName,
+  userId,
+  customSubject,
+  customMessage,
+  whatsappGroupLink,
+}: {
+  to: string;
+  studentName: string;
+  userId?: string | null;
+  customSubject?: string;
+  customMessage?: string;
+  whatsappGroupLink?: string;
+}): Promise<{ success: boolean; simulated?: boolean; message?: string }> {
+  try {
+    if (!to) {
+      return { success: false, message: "No recipient email address provided." };
+    }
+
+    const rawWhatsAppUrl =
+      whatsappGroupLink && (whatsappGroupLink.startsWith("http://") || whatsappGroupLink.startsWith("https://"))
+        ? whatsappGroupLink.trim()
+        : await getMainWhatsAppGroupLink();
+
+    const subject =
+      customSubject && customSubject.trim()
+        ? customSubject.trim()
+        : `Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀`;
+
+    const { getTrackedUrl, getTrackingPixelHtml } = await createTrackedEmailSession({
+      to,
+      recipientName: studentName,
+      userId,
+      templateName: "WhatsApp Group Invitation",
+      subject,
+      bodyPreview: `Join the official Topline ODC WhatsApp group for event announcements, shift opportunities, and working together with friends.`,
+    });
+
+    const trackedJoinUrl = getTrackedUrl("JOIN_WHATSAPP", rawWhatsAppUrl);
+
+    // Universal WhatsApp share intent for friends
+    const shareText = `Hey! Join the official Topline ODC WhatsApp community for upcoming catering & banquet event opportunities, flexible student duty slots, and verified payouts. Join the group here: ${rawWhatsAppUrl}`;
+    const rawShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+    const trackedShareUrl = getTrackedUrl("SHARE_WHATSAPP_INVITATION", rawShareUrl);
+
+    let messageHtml = "";
+    if (customMessage && customMessage.trim()) {
+      messageHtml = customMessage
+        .trim()
+        .split("\n\n")
+        .map((p) => `<p style="margin: 0 0 14px 0; color: #374151; font-size: 15px; line-height: 1.6;">${p.replace(/\n/g, "<br/>")}</p>`)
+        .join("");
+    } else {
+      messageHtml = `
+        <p style="margin: 0 0 14px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+          You are successfully registered with <strong>Topline ODC</strong>! To make sure you don't miss out on upcoming premium catering, banquet, and hotel events, please join our official WhatsApp group.
+        </p>
+        <div style="background-color: #f8fafc; border-radius: 12px; padding: 16px; margin: 18px 0; border: 1px solid #e2e8f0;">
+          <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">
+            ⭐ Why Join the WhatsApp Group?
+          </p>
+          <ul style="margin: 0; padding-left: 20px; color: #334155; font-size: 14px; line-height: 1.65;">
+            <li style="margin-bottom: 6px;"><strong>Instant Event Alerts:</strong> Direct notifications as soon as new event slots and shifts open.</li>
+            <li style="margin-bottom: 6px;"><strong>Work Together with Friends:</strong> Coordinate your duty schedules and travel together with your college buddies.</li>
+            <li><strong>Direct Coordinator Support:</strong> Fast answers on transport, timings, grooming, and verified payouts.</li>
+          </ul>
+        </div>
+        <p style="margin: 0 0 14px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+          Tap below to join the group today, and share the invitation with your friends so you can apply for events together!
+        </p>
+      `;
+    }
+
+    const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>${subject}</title>
+      <style>
+        body { margin: 0; padding: 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        .wrapper { width: 100%; table-layout: fixed; background-color: #0b0f17; padding: 30px 10px; }
+        .main-card { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4); border: 1px solid #1f2937; }
+        .header { background: linear-gradient(135deg, #ED0000 0%, #b91c1c 100%); padding: 28px 24px; text-align: center; }
+        .header h1 { margin: 0; color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: 1.5px; }
+        .header p { margin: 4px 0 0; color: #fee2e2; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .content { padding: 32px 28px; }
+        .badge { display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 16px; }
+        .greeting { margin: 0 0 16px; color: #0f172a; font-size: 20px; font-weight: 800; }
+        .btn-join { display: block; background-color: #25D366; color: #ffffff !important; text-decoration: none; padding: 15px 24px; border-radius: 12px; font-weight: 800; font-size: 15px; text-align: center; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); margin-bottom: 12px; }
+        .btn-share { display: block; background-color: #f0f9ff; color: #0284c7 !important; text-decoration: none; padding: 13px 24px; border-radius: 12px; font-weight: 800; font-size: 14.5px; text-align: center; border: 2px solid #0284c7; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1); margin-bottom: 16px; }
+        .friend-box { background-color: #f0fdf4; border: 1px dashed #86efac; border-radius: 12px; padding: 14px 16px; margin: 20px 0 8px; text-align: center; }
+        .friend-box p { margin: 0; color: #166534; font-size: 13px; font-weight: 600; line-height: 1.5; }
+        .footer { background-color: #f8fafc; padding: 22px 28px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+        .footer a { color: #ED0000; text-decoration: none; font-weight: 700; }
+        @media only screen and (max-width: 600px) {
+          .content { padding: 24px 18px; }
+          .header { padding: 24px 16px; }
+          .greeting { font-size: 19px; }
+        }
+      </style>
+    </head>
+    <body>
+      <table class="wrapper" role="presentation" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="center">
+            <div class="main-card">
+              <!-- Topline Red Header -->
+              <div class="header">
+                <h1>TOPLINE ODC</h1>
+                <p>Premium Hospitality Staffing &amp; Coordination</p>
+              </div>
+
+              <!-- Content Body -->
+              <div class="content">
+                <div class="badge">💬 Official Community Invitation</div>
+                <h2 class="greeting">Hi ${studentName || "there"},</h2>
+
+                ${messageHtml}
+
+                <!-- Action Buttons: 1) Join WhatsApp Group 2) Share Invitation -->
+                <div style="margin-top: 24px;">
+                  <!-- Button 1: Join WhatsApp Group -->
+                  <a href="${trackedJoinUrl}" class="btn-join" target="_blank" rel="noopener noreferrer">
+                    👉 Join WhatsApp Group
+                  </a>
+
+                  <!-- Button 2: Share Invitation -->
+                  <a href="${trackedShareUrl}" class="btn-share" target="_blank" rel="noopener noreferrer">
+                    📲 Share Invitation with Friends
+                  </a>
+                </div>
+
+                <!-- Invite Friends Callout -->
+                <div class="friend-box">
+                  <p>
+                    👥 <strong>Want to work events with your friends?</strong><br />
+                    Tap <em>"Share Invitation"</em> above to forward this invitation link to your college buddies and friends so they can join and work together with you!
+                  </p>
+                </div>
+              </div>
+
+              <!-- Footer -->
+              <div class="footer">
+                <p style="margin: 0 0 6px 0; font-weight: 700; color: #334155;">
+                  Topline ODC Operations &amp; Student Recruitment Team
+                </p>
+                <p style="margin: 0 0 8px 0;">
+                  Visit portal: <a href="${getAppBaseUrl()}/events" target="_blank">toplineodc.co.in</a> &bull; Official Community Invite
+                </p>
+                <p style="margin: 0; color: #94a3b8; font-size: 11px;">
+                  You received this invitation because your profile is registered on Topline ODC.
+                </p>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </table>
+      ${getTrackingPixelHtml()}
+    </body>
+    </html>
+    `;
+
+    return await sendEmail({
+      to,
+      subject,
+      html: htmlContent,
+    });
+  } catch (error: any) {
+    console.error("Failed to send WhatsApp group invitation email:", error);
+    return { success: false, message: error.message };
+  }
+}
+
+/**
  * Dispatches login credentials to newly registered admin / event admin.
  */
 export async function sendAdminCredentialsEmail({

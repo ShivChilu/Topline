@@ -224,6 +224,8 @@ const PLACEHOLDER_TAGS = [
   { tag: "{{eventLocation}}", label: "Location", example: "Grand Palace, Jalandhar", desc: "Venue location" },
   { tag: "{{paymentPerStudent}}", label: "Payout", example: "₹800", desc: "Event payout per student" },
   { tag: "{{applyLink}}", label: "Apply Link", example: "https://toplineodc.co.in/events/...", desc: "Direct event application URL" },
+  { tag: "{{whatsappLink}}", label: "WhatsApp Link", example: "https://chat.whatsapp.com/...", desc: "Official Topline WhatsApp group invite URL" },
+  { tag: "{{shareLink}}", label: "Share Link", example: "https://api.whatsapp.com/send?text=...", desc: "WhatsApp 1-click share invitation with friends" },
 ];
 
 export default function AdminStudentsPage() {
@@ -291,12 +293,12 @@ export default function AdminStudentsPage() {
   // Email Campaign & Engagement Filter
   const [selectedCampaignKey, setSelectedCampaignKey] = useState<string>("ALL");
   const [selectedEmailStatusFilter, setSelectedEmailStatusFilter] = useState<
-    "ALL" | "SENT" | "OPENED" | "UNOPENED" | "CLICKED" | "CONFIRMED" | "DECLINED" | "WHATSAPP"
+    "ALL" | "SENT" | "OPENED" | "UNOPENED" | "CLICKED" | "CONFIRMED" | "DECLINED" | "WHATSAPP" | "NOT_IN_WHATSAPP"
   >("ALL");
   const [isCampaignDetailsModalOpen, setIsCampaignDetailsModalOpen] = useState(false);
   const [campaignSearchQuery, setCampaignSearchQuery] = useState("");
   const [campaignRecipientTab, setCampaignRecipientTab] = useState<
-    "ALL" | "OPENED" | "UNOPENED" | "CONFIRMED" | "DECLINED" | "WHATSAPP"
+    "ALL" | "OPENED" | "UNOPENED" | "CONFIRMED" | "DECLINED" | "WHATSAPP" | "NOT_IN_WHATSAPP"
   >("ALL");
 
   // Selection & Bulk
@@ -330,6 +332,8 @@ export default function AdminStudentsPage() {
   const [sendTestEmailCopy, setSendTestEmailCopy] = useState(true);
   const [emailSending, setEmailSending] = useState(false);
   const [emailTab, setEmailTab] = useState<"compose" | "preview">("compose");
+  const [isWhatsAppInviteMode, setIsWhatsAppInviteMode] = useState(false);
+  const [whatsappGroupLinkInput, setWhatsappGroupLinkInput] = useState("https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh");
   const messageTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const subjectInputRef = useRef<HTMLInputElement | null>(null);
   const [lastFocusedField, setLastFocusedField] = useState<"subject" | "body">("body");
@@ -735,12 +739,26 @@ export default function AdminStudentsPage() {
   const openCustomEmailModal = (targetList: Student[]) => {
     if (!targetList || targetList.length === 0) return;
     setEmailTargetStudents(targetList);
+    setIsWhatsAppInviteMode(false);
     setEmailTab("compose");
     if (eventFilterId && eventFilterId !== "ALL") {
       setEmailSelectedEventId(eventFilterId);
     } else if (eventsList.length > 0 && emailSelectedEventId === "ALL") {
       setEmailSelectedEventId(eventsList[0]?.id || "ALL");
     }
+    setEmailModalOpen(true);
+  };
+
+  // Open dedicated WhatsApp Invitation Modal with 2 clear buttons (Join WhatsApp Group & Share Invitation)
+  const openWhatsAppInviteModal = (targetList: Student[]) => {
+    if (!targetList || targetList.length === 0) return;
+    setEmailTargetStudents(targetList);
+    setIsWhatsAppInviteMode(true);
+    setCustomEmailSubject("Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀");
+    setCustomEmailBody(
+      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTo make sure you don't miss out on upcoming catering, banquet, and luxury hotel event duties, please join our official WhatsApp group.\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nTap the buttons below to join the group today, and share the invitation with your friends so you can work upcoming events together!\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
+    );
+    setEmailTab("compose");
     setEmailModalOpen(true);
   };
 
@@ -812,6 +830,9 @@ export default function AdminStudentsPage() {
           includeBranding: customEmailBranding,
           sendTestCopy: sendTestEmailCopy,
           eventId: chosenEventId,
+          isWhatsAppInvitation: isWhatsAppInviteMode,
+          whatsappGroupLink: whatsappGroupLinkInput.trim() || undefined,
+          templateName: isWhatsAppInviteMode ? "WhatsApp Group Invitation" : undefined,
         }),
       });
 
@@ -912,6 +933,10 @@ export default function AdminStudentsPage() {
       eventPay: eventPay,
       applyLink: eventApplyUrl,
       eventLink: eventApplyUrl,
+      whatsappLink: whatsappGroupLinkInput.trim() || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
+      mainWhatsAppLink: whatsappGroupLinkInput.trim() || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
+      whatsappGroupLink: whatsappGroupLinkInput.trim() || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh",
+      shareLink: `https://api.whatsapp.com/send?text=${encodeURIComponent("Hey! Join the official Topline ODC WhatsApp group for upcoming event opportunities and catering duties: " + (whatsappGroupLinkInput.trim() || "https://chat.whatsapp.com/Fo4S0lA5xYULLJCm9p0oPh"))}`,
     };
 
     let result = template;
@@ -1688,6 +1713,9 @@ export default function AdminStudentsPage() {
         } else if (selectedEmailStatusFilter === "WHATSAPP") {
           const hasWa = relevantLogs.some((l) => l.clickedAction === "JOIN_WHATSAPP");
           if (!hasWa) return false;
+        } else if (selectedEmailStatusFilter === "NOT_IN_WHATSAPP") {
+          const hasWa = relevantLogs.some((l) => l.clickedAction === "JOIN_WHATSAPP");
+          if (hasWa) return false;
         }
       }
 
@@ -2243,6 +2271,19 @@ export default function AdminStudentsPage() {
                     WA ({activeEmailAnalytics.whatsappJoinedCount})
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedEmailStatusFilter(selectedEmailStatusFilter === "NOT_IN_WHATSAPP" ? "ALL" : "NOT_IN_WHATSAPP");
+                  }}
+                  className={`px-1.5 py-0.2 rounded font-bold transition hover:bg-amber-500/20 text-[10.5px] ${
+                    selectedEmailStatusFilter === "NOT_IN_WHATSAPP" ? "bg-amber-500 text-white" : "text-amber-400"
+                  }`}
+                  title="Filter registered students not yet in WhatsApp group"
+                >
+                  Pending WA ({Math.max(0, students.length - activeEmailAnalytics.whatsappJoinedCount)})
+                </button>
               </div>
             </div>
           </div>
@@ -2272,6 +2313,8 @@ export default function AdminStudentsPage() {
                           ? "Declined (NO)"
                           : selectedEmailStatusFilter === "WHATSAPP"
                           ? "Joined WhatsApp"
+                          : selectedEmailStatusFilter === "NOT_IN_WHATSAPP"
+                          ? "Pending WhatsApp Group Join"
                           : selectedEmailStatusFilter === "CLICKED"
                           ? "Clicked Actions"
                           : "Sent Emails"}
@@ -2279,6 +2322,17 @@ export default function AdminStudentsPage() {
                     </>
                   ) : null}.
                 </span>
+                {selectedEmailStatusFilter === "NOT_IN_WHATSAPP" && filteredStudents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => openWhatsAppInviteModal(filteredStudents)}
+                    className="ml-2 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow transition"
+                    title="Send WhatsApp Invitation Email with Join and Share buttons to all pending students"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Invite All Pending WA ({filteredStudents.length})</span>
+                  </button>
+                )}
               </div>
               <button
                 type="button"
@@ -2881,6 +2935,15 @@ export default function AdminStudentsPage() {
               <div className="flex items-center gap-2">
                 <button
                   disabled={actionLoading === "bulk"}
+                  onClick={() => openWhatsAppInviteModal(students.filter((s) => selectedStudentIds.includes(s.id)))}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
+                  title="Send WhatsApp Group Invitation Email with Join and Share buttons to selected students"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  WhatsApp Invite ({selectedStudentIds.length})
+                </button>
+                <button
+                  disabled={actionLoading === "bulk"}
                   onClick={() => openCustomEmailModal(students.filter((s) => selectedStudentIds.includes(s.id)))}
                   className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
                   title="Send invitation or custom broadcast email with dynamic tags to selected students"
@@ -3367,7 +3430,7 @@ export default function AdminStudentsPage() {
                           </button>
                         </div>
 
-                        {/* Inspect full profile, Send Custom Message, & Delete button */}
+                        {/* Inspect full profile, Send Custom Message, WhatsApp Invite & Delete button */}
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => openCustomEmailModal([student])}
@@ -3376,6 +3439,14 @@ export default function AdminStudentsPage() {
                           >
                             <Mail className="w-3.5 h-3.5" />
                             <span>Message</span>
+                          </button>
+
+                          <button
+                            onClick={() => openWhatsAppInviteModal([student])}
+                            className="p-1.5 bg-emerald-50 hover:bg-[#25D366] border border-emerald-200 text-[#25D366] hover:text-white rounded-lg transition shrink-0 shadow-sm"
+                            title="Send WhatsApp Group Invitation Email"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
                           </button>
 
                           <button
@@ -3619,6 +3690,13 @@ export default function AdminStudentsPage() {
                           title="Send Custom Message / Email"
                         >
                           <Mail className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openWhatsAppInviteModal([student])}
+                          className="p-1.5 bg-emerald-50 text-[#25D366] hover:bg-[#25D366] hover:text-white rounded-lg transition"
+                          title="Send WhatsApp Group Invitation Email"
+                        >
+                          <MessageSquare className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => openInspectStudent(student)}
@@ -4829,6 +4907,22 @@ export default function AdminStudentsPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsWhatsAppInviteMode(true);
+                    setCustomEmailSubject("Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀");
+                    setCustomEmailBody(
+                      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTo make sure you don't miss out on upcoming catering, banquet, and luxury hotel event duties, please join our official WhatsApp group.\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nTap the buttons below to join the group today, and share the invitation with your friends so you can work upcoming events together!\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
+                    );
+                  }}
+                  className="px-2.5 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 rounded-lg font-bold transition flex items-center gap-1 shadow-2xs"
+                  title="Short, high-converting WhatsApp Group invite with Join and Share buttons"
+                >
+                  <MessageSquare className="w-3 h-3 text-emerald-200" />
+                  <span>💬 WhatsApp Group Invite</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsWhatsAppInviteMode(false);
                     setCustomEmailSubject("🎉 Opportunity: You are eligible for {{eventName}} — Apply Now!");
                     setCustomEmailBody(
                       "Hi {{name}},\n\n🎉 You are eligible for the upcoming Topline ODC event!\n\n[Apply for the Event – Topline ODC]({{applyLink}})\n\n🍽️ {{eventWorkType}}\n📅 Date: {{eventDate}} 🕒 Pickup Time: {{pickupTime}}\n\nRequirements:\n• Clean shave is mandatory • Short & well-groomed hair • Black formal shoes 👞 • High-length formal socks 🧦 • Good grooming and professional appearance\n\nIf you are interested and available, please confirm your slot through the link below:\n[Apply for the Event – Topline ODC]({{applyLink}})\n\nRegards,\nTopline ODC Team"
@@ -4843,6 +4937,7 @@ export default function AdminStudentsPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsWhatsAppInviteMode(false);
                     setCustomEmailSubject("⚡ Complete Your Profile (100%) to Qualify for Upcoming Events — {{name}}");
                     setCustomEmailBody(
                       "Dear {{name}},\n\nWe noticed your Topline profile is currently incomplete.\n\n⭐ IMPORTANT: To be eligible and prioritized for upcoming premium catering, banquet, and hotel events, candidates must complete 100% of their profile details!\n\n📋 Please complete your missing details:\n1. Academic details (Roll/Reg No: {{registrationNumber}}, College: {{university}})\n2. Height, Age, and City information\n3. Mandatory formal full-length photos & clear portrait photo\n4. Active UPI ID for direct shift payout transfer\n\n👉 Tap the button below to complete your profile now:\n{{profileLink}}\n\nMake your profile 100% ready today and start receiving event duty selections!\n\nBest regards,\nTopline Operations & Recruitment Team"
@@ -4857,6 +4952,7 @@ export default function AdminStudentsPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsWhatsAppInviteMode(false);
                     setCustomEmailSubject("Important Notice for {{name}} — Topline ODC");
                     setCustomEmailBody(
                       "Hi {{name}},\n\nWe have an important announcement for all Topline candidates from {{university}}.\n\nPlease review your portal dashboard for upcoming schedules and duty confirmations.\n\nBest regards,\nTopline Operations Team"
@@ -4869,6 +4965,7 @@ export default function AdminStudentsPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsWhatsAppInviteMode(false);
                     setCustomEmailSubject("Profile Update Reminder — {{name}} (Topline ODC)");
                     setCustomEmailBody(
                       "Hello {{name}},\n\nYour profile status is currently {{selectionStatus}}.\n\nTo ensure rapid selection for premium catering and banquet assignments in {{city}}, please ensure your formal full-length photos and academic information (Roll No: {{registrationNumber}}) are up-to-date on your student portal.\n\nBest regards,\nTopline Recruitment Coordination"
@@ -4881,6 +4978,7 @@ export default function AdminStudentsPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIsWhatsAppInviteMode(false);
                     setCustomEmailSubject("Grooming & Shift Readiness Checklist — {{name}}");
                     setCustomEmailBody(
                       "Dear {{name}},\n\nAs a registered Topline team member, please maintain the mandatory grooming standards for all upcoming events:\n\n1. Clean pressed black formal trousers and white shirt\n2. Polished black formal shoes and socks\n3. Neatly groomed hair and clean personal presentation\n4. Carry your college ID (Roll No: {{registrationNumber}})\n\nThank you,\nTopline Operations Team"
@@ -4897,6 +4995,7 @@ export default function AdminStudentsPage() {
                     key={tpl.id}
                     type="button"
                     onClick={() => {
+                      setIsWhatsAppInviteMode(false);
                       setCustomEmailSubject(tpl.subject);
                       setCustomEmailBody(tpl.body);
                     }}
@@ -4940,6 +5039,44 @@ export default function AdminStudentsPage() {
               {/* COMPOSE VIEW */}
               {emailTab === "compose" && (
                 <div className="space-y-4">
+                  {isWhatsAppInviteMode && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs animate-in fade-in">
+                      <div className="flex items-center gap-2.5 text-emerald-900">
+                        <MessageSquare className="w-4 h-4 text-[#25D366] shrink-0" />
+                        <div>
+                          <span className="font-bold">WhatsApp Invitation Mode:</span> Sending high-converting invite email with <strong>Join WhatsApp Group</strong> and <strong>Share Invitation with Friends</strong> buttons.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsWhatsAppInviteMode(false)}
+                        className="text-[11px] font-bold text-emerald-700 hover:text-emerald-950 underline shrink-0 cursor-pointer"
+                      >
+                        Switch to Standard Email
+                      </button>
+                    </div>
+                  )}
+
+                  {isWhatsAppInviteMode && (
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-xs font-bold text-emerald-900 uppercase">
+                          Official WhatsApp Group Invite Link *
+                        </label>
+                        <span className="text-[11px] text-emerald-700">
+                          Students will be redirected here when tapping &quot;Join WhatsApp Group&quot;
+                        </span>
+                      </div>
+                      <input
+                        type="url"
+                        value={whatsappGroupLinkInput}
+                        onChange={(e) => setWhatsappGroupLinkInput(e.target.value)}
+                        placeholder="https://chat.whatsapp.com/..."
+                        className="w-full bg-emerald-50/50 border border-emerald-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                       Email Subject Line *
@@ -5058,13 +5195,38 @@ export default function AdminStudentsPage() {
                           });
                         })()}
                       </div>
-                      <div className="text-center mt-6">
-                        <span className="inline-block bg-[#ED0000] text-white font-bold text-xs px-5 py-2.5 rounded-lg shadow">
-                          {customEmailSubject.toLowerCase().includes("profile") || customEmailBody.toLowerCase().includes("profile") || customEmailBody.toLowerCase().includes("100%")
-                            ? "👉 Complete Your Profile (100%)"
-                            : "Go to Topline Portal"}
-                        </span>
-                      </div>
+                      {isWhatsAppInviteMode ? (
+                        <div className="space-y-4 mt-6">
+                          <div className="text-center">
+                            <span className="inline-block bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold text-sm px-7 py-3.5 rounded-xl shadow-lg transition cursor-pointer">
+                              👉 Join WhatsApp Group &rarr;
+                            </span>
+                          </div>
+
+                          {/* Share with Friends Box */}
+                          <div className="bg-slate-800/90 border border-slate-700 rounded-xl p-4 text-center space-y-2">
+                            <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+                              <span>👥 Want to work events with your friends?</span>
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
+                              Invite your college friends and batchmates to join the WhatsApp group so you can pick the same shifts and work together at upcoming events!
+                            </p>
+                            <div className="pt-1">
+                              <span className="inline-block bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm border border-slate-600 transition cursor-pointer">
+                                📲 Share Invitation with Friends
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center mt-6">
+                          <span className="inline-block bg-[#ED0000] text-white font-bold text-xs px-5 py-2.5 rounded-lg shadow">
+                            {customEmailSubject.toLowerCase().includes("profile") || customEmailBody.toLowerCase().includes("profile") || customEmailBody.toLowerCase().includes("100%")
+                              ? "👉 Complete Your Profile (100%)"
+                              : "Go to Topline Portal"}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     {customEmailBranding && (
                       <div className="p-4 bg-slate-900 text-center text-[11px] text-slate-500 border-t border-slate-800">
@@ -5104,7 +5266,11 @@ export default function AdminStudentsPage() {
                   type="button"
                   disabled={emailSending}
                   onClick={handleSendCustomEmail}
-                  className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2 disabled:opacity-50"
+                  className={`${
+                    isWhatsAppInviteMode
+                      ? "bg-emerald-600 hover:bg-emerald-500"
+                      : "bg-blue-600 hover:bg-blue-500"
+                  } text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2 disabled:opacity-50`}
                 >
                   {emailSending ? (
                     <>
@@ -5113,8 +5279,10 @@ export default function AdminStudentsPage() {
                     </>
                   ) : (
                     <>
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Send to {emailTargetStudents.length} Student{emailTargetStudents.length > 1 ? "s" : ""}</span>
+                      {isWhatsAppInviteMode ? <MessageSquare className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+                      <span>
+                        {isWhatsAppInviteMode ? "Send WhatsApp Invites" : "Send"} to {emailTargetStudents.length} Student{emailTargetStudents.length > 1 ? "s" : ""}
+                      </span>
                     </>
                   )}
                 </button>
