@@ -1252,7 +1252,7 @@ export async function sendWhatsAppGroupInvitationEmail({
           </ul>
         </div>
         <p style="margin: 0 0 14px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-          Tap below to join the group today, and share the invitation with your friends so you can apply for events together!
+          Tap the buttons above to join the group today, and share the invitation with your friends so you can apply for events together!
         </p>
       `;
     }
@@ -1274,8 +1274,8 @@ export async function sendWhatsAppGroupInvitationEmail({
         .content { padding: 32px 28px; }
         .badge { display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 16px; }
         .greeting { margin: 0 0 16px; color: #0f172a; font-size: 20px; font-weight: 800; }
-        .btn-join { display: block; background-color: #25D366; color: #ffffff !important; text-decoration: none; padding: 15px 24px; border-radius: 12px; font-weight: 800; font-size: 15px; text-align: center; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); margin-bottom: 12px; }
-        .btn-share { display: block; background-color: #f0f9ff; color: #0284c7 !important; text-decoration: none; padding: 13px 24px; border-radius: 12px; font-weight: 800; font-size: 14.5px; text-align: center; border: 2px solid #0284c7; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1); margin-bottom: 16px; }
+        .btn-join { display: block; background-color: #25D366; color: #ffffff !important; text-decoration: none; padding: 15px 24px; border-radius: 12px; font-weight: 800; font-size: 15px; text-align: center; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35); margin-bottom: 10px; }
+        .btn-share { display: block; background-color: #ffffff; color: #0284c7 !important; text-decoration: none; padding: 13px 24px; border-radius: 12px; font-weight: 800; font-size: 14.5px; text-align: center; border: 2px solid #0284c7; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08); margin-bottom: 4px; }
         .friend-box { background-color: #f0fdf4; border: 1px dashed #86efac; border-radius: 12px; padding: 14px 16px; margin: 20px 0 8px; text-align: center; }
         .friend-box p { margin: 0; color: #166534; font-size: 13px; font-weight: 600; line-height: 1.5; }
         .footer { background-color: #f8fafc; padding: 22px 28px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
@@ -1303,27 +1303,34 @@ export async function sendWhatsAppGroupInvitationEmail({
                 <div class="badge">💬 Official Community Invitation</div>
                 <h2 class="greeting">Hi ${studentName || "there"},</h2>
 
-                ${messageHtml}
+                <!-- HERO TOP ACTION BUTTONS (Instantly visible upon opening!) -->
+                <div style="margin: 16px 0 24px 0; background-color: #f0fdf4; border: 2px solid #86efac; border-radius: 16px; padding: 20px 18px; text-align: center; box-shadow: 0 4px 16px rgba(37, 211, 102, 0.12);">
+                  <p style="margin: 0 0 14px 0; font-size: 15px; font-weight: 800; color: #166534; letter-spacing: 0.3px;">
+                    ⚡ Tap below to join our official group &amp; invite your friends:
+                  </p>
 
-                <!-- Action Buttons: 1) Join WhatsApp Group 2) Share Invitation -->
-                <div style="margin-top: 24px;">
-                  <!-- Button 1: Join WhatsApp Group -->
+                  <!-- Button 1: Join WhatsApp Group (Primary Green) -->
                   <a href="${trackedJoinUrl}" class="btn-join" target="_blank" rel="noopener noreferrer">
-                    👉 Join WhatsApp Group
+                    👉 Join WhatsApp Group &rarr;
                   </a>
 
-                  <!-- Button 2: Share Invitation -->
+                  <!-- Button 2: Share Invitation (Blue Friends Share) -->
                   <a href="${trackedShareUrl}" class="btn-share" target="_blank" rel="noopener noreferrer">
                     📲 Share Invitation with Friends
                   </a>
+
+                  <p style="margin: 10px 0 0 0; color: #15803d; font-size: 12.5px; font-weight: 600; line-height: 1.4;">
+                    👥 Work shifts together with your college friends &amp; batchmates!
+                  </p>
                 </div>
 
-                <!-- Invite Friends Callout -->
-                <div class="friend-box">
-                  <p>
-                    👥 <strong>Want to work events with your friends?</strong><br />
-                    Tap <em>"Share Invitation"</em> above to forward this invitation link to your college buddies and friends so they can join and work together with you!
-                  </p>
+                ${messageHtml}
+
+                <!-- Secondary Bottom Join Button for convenience after reading -->
+                <div style="margin-top: 24px; text-align: center;">
+                  <a href="${trackedJoinUrl}" class="btn-join" target="_blank" rel="noopener noreferrer">
+                    👉 Join WhatsApp Group &rarr;
+                  </a>
                 </div>
               </div>
 

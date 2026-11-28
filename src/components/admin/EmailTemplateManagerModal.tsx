@@ -54,7 +54,7 @@ export const SYSTEM_PREDEFINED_TEMPLATES: CustomEmailTemplate[] = [
     id: "predefined_student_whatsapp_invitation",
     name: "💬 WhatsApp Group Invitation & Friend Invite",
     subject: "Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀",
-    body: "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTo make sure you don't miss out on upcoming catering, banquet, and luxury hotel event duties, please join our official WhatsApp group.\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nTap the buttons below to join the group today, and share the invitation with your friends so you can work upcoming events together!\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team",
+    body: "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTap the buttons above to join our official WhatsApp group and share the invite with your friends so you can work events together!\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team",
     category: "STUDENT",
     isPredefined: true,
   },

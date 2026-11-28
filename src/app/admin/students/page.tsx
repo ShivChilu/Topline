@@ -756,7 +756,7 @@ export default function AdminStudentsPage() {
     setIsWhatsAppInviteMode(true);
     setCustomEmailSubject("Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀");
     setCustomEmailBody(
-      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTo make sure you don't miss out on upcoming catering, banquet, and luxury hotel event duties, please join our official WhatsApp group.\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nTap the buttons below to join the group today, and share the invitation with your friends so you can work upcoming events together!\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
+      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTap the buttons above to join our official WhatsApp group and share the invite with your friends so you can work events together!\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
     );
     setEmailTab("compose");
     setEmailModalOpen(true);
@@ -4910,7 +4910,7 @@ export default function AdminStudentsPage() {
                     setIsWhatsAppInviteMode(true);
                     setCustomEmailSubject("Topline ODC: Join our Official WhatsApp Group & Work Together with Friends 🚀");
                     setCustomEmailBody(
-                      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTo make sure you don't miss out on upcoming catering, banquet, and luxury hotel event duties, please join our official WhatsApp group.\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nTap the buttons below to join the group today, and share the invitation with your friends so you can work upcoming events together!\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
+                      "Hi {{name}},\n\nWe're excited to have you registered with Topline ODC!\n\nTap the buttons above to join our official WhatsApp group and share the invite with your friends so you can work events together!\n\n⭐ Why Join the WhatsApp Group?\n• 🔔 Instant Event Alerts: First access as soon as new event slots and shifts open.\n• 🤝 Work Together with Friends: Coordinate duty schedules and work the same shifts with your college buddies.\n• 💬 Direct Coordinator Support: Fast answers on timings, transport, grooming rules, and verified payouts.\n\nBest regards,\nTopline ODC Operations & Student Recruitment Team"
                     );
                   }}
                   className="px-2.5 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 rounded-lg font-bold transition flex items-center gap-1 shadow-2xs"
@@ -5171,6 +5171,27 @@ export default function AdminStudentsPage() {
                       <h2 className="text-white text-lg font-bold mb-3">
                         Dear {getPreviewText("{{name}}")},
                       </h2>
+
+                      {/* TOP HERO BUTTONS (Immediately visible upon opening email without scrolling) */}
+                      {isWhatsAppInviteMode && (
+                        <div className="bg-emerald-950/60 border-2 border-emerald-500/60 rounded-2xl p-4 my-4 text-center space-y-3 shadow-lg animate-in fade-in">
+                          <p className="text-xs font-bold text-emerald-300 uppercase tracking-wider m-0">
+                            ⚡ Topline ODC Official WhatsApp Community
+                          </p>
+                          <div className="space-y-2.5">
+                            <span className="block bg-[#25D366] hover:bg-[#1ebd5a] text-white font-extrabold text-sm px-5 py-3.5 rounded-xl shadow-md transition cursor-pointer">
+                              👉 Join WhatsApp Group &rarr;
+                            </span>
+                            <span className="block bg-slate-800 hover:bg-slate-700 border-2 border-sky-400 text-sky-200 font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                              📲 Share Invitation with Friends
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-emerald-200/90 font-medium m-0">
+                            👥 Tap <em>Share Invitation</em> to invite college friends so you can work events together!
+                          </p>
+                        </div>
+                      )}
+
                       <div className="text-slate-300 text-sm leading-relaxed space-y-3 whitespace-pre-wrap">
                         {(() => {
                           const previewContent = getPreviewText(customEmailBody);
@@ -5195,28 +5216,13 @@ export default function AdminStudentsPage() {
                           });
                         })()}
                       </div>
-                      {isWhatsAppInviteMode ? (
-                        <div className="space-y-4 mt-6">
-                          <div className="text-center">
-                            <span className="inline-block bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold text-sm px-7 py-3.5 rounded-xl shadow-lg transition cursor-pointer">
-                              👉 Join WhatsApp Group &rarr;
-                            </span>
-                          </div>
 
-                          {/* Share with Friends Box */}
-                          <div className="bg-slate-800/90 border border-slate-700 rounded-xl p-4 text-center space-y-2">
-                            <div className="text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
-                              <span>👥 Want to work events with your friends?</span>
-                            </div>
-                            <p className="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
-                              Invite your college friends and batchmates to join the WhatsApp group so you can pick the same shifts and work together at upcoming events!
-                            </p>
-                            <div className="pt-1">
-                              <span className="inline-block bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm border border-slate-600 transition cursor-pointer">
-                                📲 Share Invitation with Friends
-                              </span>
-                            </div>
-                          </div>
+                      {/* Bottom action for standard emails or bottom repeat */}
+                      {isWhatsAppInviteMode ? (
+                        <div className="text-center mt-5 pt-3 border-t border-slate-800">
+                          <span className="inline-block bg-[#25D366] text-white font-bold text-xs px-5 py-2.5 rounded-lg shadow cursor-pointer">
+                            👉 Join WhatsApp Group &rarr;
+                          </span>
                         </div>
                       ) : (
                         <div className="text-center mt-6">
